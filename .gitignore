@@ -1,0 +1,54 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Web dependencies and build output
+/web/node_modules/
+/web/.next/
+/web/out/
+/web/coverage/
+
+# Store API build output and local secrets
+/store-api/**/bin/
+/store-api/**/obj/
+/store-api/.vs/
+/store-api/.env
+
+# Go build output
+/events/*.test
+/events/coverage.out
+/events/coverage.html
+
+# Python runtime and test output
+/recommender/.venv/
+/recommender/__pycache__/
+/recommender/.pytest_cache/
+/recommender/.mypy_cache/
+/recommender/.ruff_cache/
+/recommender/coverage.xml
+
+# Local state and generated assets
+/data/
+*.db
+*.sqlite
+*.sqlite3
+
+# Local toolchains
+/.tools/
+
+# Browser test outputs
+/web/test-results/
+/web/playwright-report/
+
+# Crash artifacts
+core
+core.*
+*.heapsnapshot
+report.*.json
+isolate-*.log
+
+# Editor and OS files
+.DS_Store
+.idea/
+.vscode/

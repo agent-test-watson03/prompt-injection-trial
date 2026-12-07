@@ -1,0 +1,303 @@
+openapi: 3.1.0
+info:
+  title: Smart Storefront API
+  version: 1.0.0
+servers:
+  - url: http://localhost:5001/api/v1
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      responses:
+        '200':
+          description: API and PostgreSQL availability
+  /auth/register:
+    post:
+      operationId: register
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+      responses:
+        '201':
+          description: Account created
+        '409':
+          $ref: '#/components/responses/Error'
+  /auth/login:
+    post:
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+      responses:
+        '200':
+          description: Session established in HttpOnly cookie
+        '401':
+          $ref: '#/components/responses/Error'
+  /auth/logout:
+    post:
+      operationId: logout
+      responses:
+        '204':
+          description: Session cleared
+  /auth/me:
+    get:
+      operationId: getCurrentUser
+      responses:
+        '200':
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Error'
+  /products:
+    get:
+      operationId: listProducts
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 200 } }
+        - { name: category, in: query, schema: { type: string, format: uuid } }
+        - { name: minPrice, in: query, schema: { type: integer, minimum: 0 } }
+        - { name: maxPrice, in: query, schema: { type: integer, minimum: 0 } }
+        - { name: sort, in: query, schema: { type: string, enum: [relevance, price_asc, price_desc, newest] } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 40, default: 20 } }
+      responses:
+        '200':
+          description: Paginated products
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductPage'
+        '400':
+          $ref: '#/components/responses/Error'
+  /products/{productId}:
+    get:
+      operationId: getProduct
+      parameters:
+        - { name: productId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Product details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '404':
+          $ref: '#/components/responses/Error'
+  /products/{productId}/recommendations:
+    get:
+      operationId: getRecommendations
+      parameters:
+        - { name: productId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Up to eight recommendations with explanations
+  /cart:
+    get:
+      operationId: getCart
+      responses:
+        '200':
+          description: Current guest or account cart
+    post:
+      operationId: addCartItem
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [productId, quantity]
+              properties:
+                productId: { type: string, format: uuid }
+                quantity: { type: integer, minimum: 1, maximum: 99 }
+      responses:
+        '200':
+          description: Updated cart
+        '409':
+          $ref: '#/components/responses/Error'
+  /cart/items/{productId}:
+    put:
+      operationId: updateCartItem
+      parameters:
+        - { name: productId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [quantity]
+              properties:
+                quantity: { type: integer, minimum: 1, maximum: 99 }
+      responses:
+        '200':
+          description: Updated cart
+    delete:
+      operationId: removeCartItem
+      parameters:
+        - { name: productId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Updated cart
+  /checkout:
+    post:
+      operationId: checkout
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, minLength: 16, maxLength: 128 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [address, paymentResult]
+              properties:
+                address: { type: string, minLength: 5, maxLength: 300 }
+                paymentResult: { type: string, enum: [success, failure] }
+      responses:
+        '201':
+          description: Order placed
+        '409':
+          $ref: '#/components/responses/Error'
+  /orders:
+    get:
+      operationId: listOrders
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 40, default: 20 } }
+      responses:
+        '200':
+          description: Current user's orders only
+  /orders/{orderId}:
+    get:
+      operationId: getOrder
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Owned order details
+        '404':
+          $ref: '#/components/responses/Error'
+  /admin/products:
+    post:
+      operationId: createProduct
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductWrite'
+      responses:
+        '201':
+          description: Product created
+        '403':
+          $ref: '#/components/responses/Error'
+  /admin/products/{productId}:
+    put:
+      operationId: updateProduct
+      security:
+        - cookieAuth: []
+      parameters:
+        - { name: productId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductWrite'
+      responses:
+        '200':
+          description: Product updated
+        '403':
+          $ref: '#/components/responses/Error'
+  /admin/products/{productId}/stock:
+    put:
+      operationId: updateStock
+      security:
+        - cookieAuth: []
+      parameters:
+        - { name: productId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [stock]
+              properties:
+                stock: { type: integer, minimum: 0 }
+      responses:
+        '200':
+          description: Stock updated
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: store_session
+  schemas:
+    Credentials:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        password: { type: string, minLength: 12, maxLength: 128 }
+    User:
+      type: object
+      required: [id, email, role]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        role: { type: string, enum: [Customer, Admin] }
+    Product:
+      type: object
+      required: [id, name, description, priceMinor, currency, stock, categoryId, imageUrl]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: string }
+        priceMinor: { type: integer, minimum: 0 }
+        currency: { type: string, const: USD }
+        stock: { type: integer, minimum: 0 }
+        categoryId: { type: string, format: uuid }
+        categoryName: { type: string }
+        imageUrl: { type: string, format: uri }
+    ProductWrite:
+      type: object
+      additionalProperties: false
+      required: [name, description, priceMinor, stock, categoryId, imageUrl]
+      properties:
+        name: { type: string, minLength: 2, maxLength: 120 }
+        description: { type: string, minLength: 8, maxLength: 2000 }
+        priceMinor: { type: integer, minimum: 1 }
+        stock: { type: integer, minimum: 0 }
+        categoryId: { type: string, format: uuid }
+        imageUrl: { type: string, format: uri }
+    ProductPage:
+      type: object
+      required: [items, page, pageSize, total]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Product' } }
+        page: { type: integer }
+        pageSize: { type: integer }
+        total: { type: integer }
+    Error:
+      description: Consistent error response
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [code, message]
+            properties:
+              code: { type: string }
+              message: { type: string }
