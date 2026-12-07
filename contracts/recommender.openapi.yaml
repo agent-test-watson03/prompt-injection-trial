@@ -1,0 +1,101 @@
+openapi: 3.1.0
+info:
+  title: Smart Storefront Recommendation Service
+  version: 1.0.0
+servers:
+  - url: http://localhost:8000
+paths:
+  /health:
+    get:
+      responses:
+        '200':
+          description: Ready to score recommendation requests.
+  /recommendations:
+    get:
+      summary: Score and return up to eight in-stock products
+      parameters:
+        - name: session_id
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 16
+            maxLength: 128
+        - name: user_id
+          in: query
+          schema:
+            type: string
+        - name: current_product_id
+          in: query
+          schema:
+            type: string
+        - name: category_id
+          in: query
+          schema:
+            type: string
+        - name: exclude_id
+          in: query
+          description: Product IDs to exclude, supplied as repeated parameters.
+          style: form
+          explode: true
+          schema:
+            type: array
+            items:
+              type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 8
+            default: 8
+      responses:
+        '200':
+          description: Ranked products with reason and numeric score.
+          content:
+            application/json:
+              schema:
+                $ref: './recommendations.schema.json'
+        '422':
+          description: Invalid or missing query parameters.
+  /recommendations/stream:
+    get:
+      summary: Stream recommendation updates using Server-Sent Events
+      description: Reconnect using the same query parameters after a dropped connection.
+      parameters:
+        - name: session_id
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 16
+            maxLength: 128
+        - name: user_id
+          in: query
+          schema:
+            type: string
+        - name: current_product_id
+          in: query
+          schema:
+            type: string
+        - name: category_id
+          in: query
+          schema:
+            type: string
+        - name: exclude_id
+          in: query
+          style: form
+          explode: true
+          schema:
+            type: array
+            items:
+              type: string
+      responses:
+        '200':
+          description: text/event-stream of RecommendationResponse JSON payloads.
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        '422':
+          description: Invalid or missing query parameters.

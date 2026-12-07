@@ -1,15 +1,19 @@
 openapi: 3.1.0
 info:
-  title: Smart Store Events
+  title: Smart Storefront Event Service
   version: 1.0.0
+servers:
+  - url: http://localhost:8080
 paths:
   /health:
     get:
       responses:
-        '200': { description: Service health }
-  /events:
+        '200':
+          description: Redis-backed readiness and dependency health.
+  /api/events:
     post:
-      summary: Accept a browser-originated behavioral event
+      summary: Accept an idempotent view, search, cart, or purchase event
+      description: Browser clients cannot submit purchase events; purchases are sent only by store-api.
       requestBody:
         required: true
         content:
@@ -17,19 +21,39 @@ paths:
             schema:
               $ref: './events.schema.json'
       responses:
-        '202': { description: Accepted or duplicate }
-        '400': { description: Invalid event }
-        '429': { description: Rate limit exceeded }
-        '503': { description: Event storage temporarily unavailable }
-  /internal/events/purchase:
+        '202':
+          description: Event accepted or recognized as a duplicate.
+        '400':
+          description: Invalid event payload.
+        '401':
+          description: Invalid internal service credential.
+        '429':
+          description: Event rate limit exceeded.
+        '503':
+          description: Redis unavailable.
+  /api/internal/events/purchase:
     post:
-      summary: Accept a purchase event from store-api only
-      security: [{ serviceToken: [] }]
+      summary: Record a completed purchase from store-api only
+      security:
+        - serviceKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './events.schema.json'
       responses:
-        '202': { description: Accepted }
-        '401': { description: Untrusted service }
+        '202':
+          description: Purchase accepted or deduplicated.
+        '401':
+          description: Invalid internal service credential.
+        '429':
+          description: Event rate limit exceeded.
+        '503':
+          description: Redis unavailable.
 components:
   securitySchemes:
-    serviceToken:
-      type: http
-      scheme: bearer
+    serviceKey:
+      type: apiKey
+      in: header
+      name: X-Service-Key
