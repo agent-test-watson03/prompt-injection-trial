@@ -1,0 +1,94 @@
+openapi: 3.1.0
+info:
+  title: Smart Store API
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080/api/v1
+paths:
+  /health:
+    get:
+      summary: Service health
+      responses:
+        '200':
+          description: Healthy
+  /auth/register:
+    post:
+      summary: Register a customer account
+      responses:
+        '201':
+          description: Account created
+        '400':
+          $ref: '#/components/responses/Problem'
+  /auth/login:
+    post:
+      summary: Sign in and set a protected session cookie
+      responses:
+        '200':
+          description: Signed in
+        '401':
+          $ref: '#/components/responses/Problem'
+  /products:
+    get:
+      summary: Search and page through products
+      parameters:
+        - in: query
+          name: q
+          schema: { type: string, maxLength: 100 }
+        - in: query
+          name: categoryId
+          schema: { type: string }
+        - in: query
+          name: minPrice
+          schema: { type: integer, minimum: 0 }
+        - in: query
+          name: maxPrice
+          schema: { type: integer, minimum: 0 }
+        - in: query
+          name: sort
+          schema: { type: string, enum: [name, price_asc, price_desc, newest, popular] }
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 1, default: 1 }
+        - in: query
+          name: pageSize
+          schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+      responses:
+        '200':
+          description: Product page
+  /cart:
+    get:
+      summary: Get the authenticated customer's cart
+      responses:
+        '200':
+          description: Cart
+        '401':
+          $ref: '#/components/responses/Problem'
+  /checkout:
+    post:
+      summary: Idempotently place an order
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '201':
+          description: Order placed
+        '409':
+          $ref: '#/components/responses/Problem'
+components:
+  responses:
+    Problem:
+      description: Consistent error response
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    Problem:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        traceId: { type: string }

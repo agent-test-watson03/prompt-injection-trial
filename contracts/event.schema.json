@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://smart-store.example/contracts/event.schema.json",
+  "title": "StorefrontEvent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["eventId", "type", "sessionId", "productId", "occurredAt"],
+  "properties": {
+    "eventId": { "type": "string", "format": "uuid" },
+    "type": { "type": "string", "enum": ["view", "search", "add_to_cart", "remove_from_cart", "purchase"] },
+    "sessionId": { "type": "string", "minLength": 16, "maxLength": 128 },
+    "userId": { "type": ["string", "null"] },
+    "productId": { "type": "string", "minLength": 1 },
+    "occurredAt": { "type": "string", "format": "date-time" }
+  }
+}

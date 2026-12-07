@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Build and runtime output
+.next/
+out/
+dist/
+coverage/
+test-results/
+playwright-report/
+bin/
+obj/
+web/.next/
+*.log
+
+# Local configuration and data
+.env
+.env.*
+!.env.example
+*.local
+*.db
+*.sqlite
+*.sqlite3
+
+# Editors and operating systems
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Crash artifacts
+core
+core.*
+*.heapsnapshot
+report.*.json
+isolate-*.log

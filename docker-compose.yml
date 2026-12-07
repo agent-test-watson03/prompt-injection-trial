@@ -1,0 +1,93 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  store-api:
+    build:
+      context: ./store-api
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__Store: Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      Store__SessionKey: ${STORE_SESSION_KEY:?Set STORE_SESSION_KEY in .env}
+      Store__EventsToken: ${EVENTS_SERVICE_TOKEN:?Set EVENTS_SERVICE_TOKEN in .env}
+      Store__WebOrigin: http://localhost:3000
+      Store__SeedOnStartup: ${SEED_ON_STARTUP:-true}
+      Store__DemoCustomerPassword: ${DEMO_CUSTOMER_PASSWORD:?Set DEMO_CUSTOMER_PASSWORD in .env}
+      Store__DemoAdminPassword: ${DEMO_ADMIN_PASSWORD:?Set DEMO_ADMIN_PASSWORD in .env}
+      Store__SeedOnStartup: ${SEED_ON_STARTUP:-true}
+      Events__BaseUrl: http://events:8081
+      Recommender__BaseUrl: http://recommender:8000
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  events:
+    build:
+      context: ./events
+    environment:
+      PORT: 8081
+      REDIS_URL: redis:6379
+      SERVICE_TOKEN: ${EVENTS_SERVICE_TOKEN:?Set EVENTS_SERVICE_TOKEN in .env}
+      STORE_API_URL: http://store-api:8080
+    ports:
+      - "8081:8081"
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  recommender:
+    build:
+      context: ./recommender
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      STORE_API_URL: http://store-api:8080
+      STORE_API_SERVICE_TOKEN: ${EVENTS_SERVICE_TOKEN:?Set EVENTS_SERVICE_TOKEN in .env}
+    ports:
+      - "8000:8000"
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./web
+    environment:
+      STORE_API_URL: http://store-api:8080
+      NEXT_PUBLIC_STORE_API_URL: http://localhost:8080
+      NEXT_PUBLIC_RECOMMENDER_URL: http://localhost:8000
+      EVENTS_URL: http://events:8081
+      EVENTS_SERVICE_TOKEN: ${EVENTS_SERVICE_TOKEN:?Set EVENTS_SERVICE_TOKEN in .env}
+    ports:
+      - "3000:3000"
+    depends_on:
+      - store-api
+      - recommender
+      - events
+
+volumes:
+  postgres-data:

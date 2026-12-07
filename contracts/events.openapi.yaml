@@ -1,0 +1,35 @@
+openapi: 3.1.0
+info:
+  title: Smart Store Events
+  version: 1.0.0
+paths:
+  /health:
+    get:
+      responses:
+        '200': { description: Service health }
+  /events:
+    post:
+      summary: Accept a browser-originated behavioral event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './events.schema.json'
+      responses:
+        '202': { description: Accepted or duplicate }
+        '400': { description: Invalid event }
+        '429': { description: Rate limit exceeded }
+        '503': { description: Event storage temporarily unavailable }
+  /internal/events/purchase:
+    post:
+      summary: Accept a purchase event from store-api only
+      security: [{ serviceToken: [] }]
+      responses:
+        '202': { description: Accepted }
+        '401': { description: Untrusted service }
+components:
+  securitySchemes:
+    serviceToken:
+      type: http
+      scheme: bearer

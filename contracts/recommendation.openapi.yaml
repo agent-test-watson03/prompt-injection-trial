@@ -1,0 +1,29 @@
+openapi: 3.1.0
+info:
+  title: Smart Store Recommender
+  version: 1.0.0
+paths:
+  /health:
+    get:
+      responses:
+        '200': { description: Healthy }
+  /recommendations/{user_id}:
+    get:
+      summary: Get up to eight recommendations
+      parameters:
+        - { in: path, name: user_id, required: true, schema: { type: string } }
+        - { in: query, name: session_id, schema: { type: string } }
+        - { in: query, name: current_product_id, schema: { type: string } }
+        - { in: query, name: category_id, schema: { type: string } }
+        - { in: query, name: cart_product_ids, schema: { type: array, items: { type: string } } }
+      responses:
+        '200':
+          description: Ranked recommendations with explanations
+  /recommendations/{user_id}/stream:
+    get:
+      summary: Stream recommendation refreshes using Server-Sent Events
+      parameters:
+        - { in: path, name: user_id, required: true, schema: { type: string } }
+        - { in: query, name: session_id, schema: { type: string } }
+      responses:
+        '200': { description: text/event-stream }

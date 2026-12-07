@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://smart-store.example/contracts/money.schema.json",
+  "title": "MoneyMinorUnits",
+  "description": "Currency amount in integer minor units; never a floating-point value.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["amountMinor", "currency"],
+  "properties": {
+    "amountMinor": { "type": "integer", "minimum": 0 },
+    "currency": { "type": "string", "const": "USD" }
+  }
+}

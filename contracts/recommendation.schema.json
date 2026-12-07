@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://smart-store.example/contracts/recommendation.schema.json",
+  "title": "Recommendation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["productId", "reason", "score"],
+  "properties": {
+    "productId": { "type": "string", "minLength": 1 },
+    "reason": { "type": "string", "enum": ["Often viewed together", "Often bought together", "Similar category", "Similar price", "Trending now"] },
+    "score": { "type": "number", "minimum": 0 }
+  }
+}

@@ -1,0 +1,123 @@
+openapi: 3.1.0
+info:
+  title: Smart Store API
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080
+paths:
+  /health:
+    get:
+      summary: Service health
+      responses:
+        '200':
+          description: Healthy
+  /api/auth/register:
+    post:
+      summary: Register a customer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+      responses:
+        '201': { description: Customer registered }
+        '400': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/auth/login:
+    post:
+      summary: Sign in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+      responses:
+        '200': { description: Authenticated; sets an HttpOnly cookie }
+        '401': { $ref: '#/components/responses/Error' }
+  /api/products:
+    get:
+      summary: Search and browse products
+      parameters:
+        - { in: query, name: q, schema: { type: string, maxLength: 100 } }
+        - { in: query, name: categoryId, schema: { type: string } }
+        - { in: query, name: minPrice, schema: { type: integer, minimum: 0 } }
+        - { in: query, name: maxPrice, schema: { type: integer, minimum: 0 } }
+        - { in: query, name: sort, schema: { type: string, enum: [name, price_asc, price_desc, newest] } }
+        - { in: query, name: page, schema: { type: integer, minimum: 1, default: 1 } }
+      responses:
+        '200': { description: Paginated product list }
+  /api/products/{id}:
+    get:
+      summary: Read product details
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Product }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/cart:
+    get:
+      summary: Read the current user's cart
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200': { description: Cart with server-calculated totals }
+    put:
+      summary: Add or update cart item quantity
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200': { description: Updated cart }
+  /api/checkout:
+    post:
+      summary: Checkout with an idempotency key
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { in: header, name: Idempotency-Key, required: true, schema: { type: string, minLength: 16 } }
+      responses:
+        '201': { description: Order created }
+        '402': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/orders:
+    get:
+      summary: List the authenticated user's orders
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200': { description: Paginated orders }
+  /api/admin/products:
+    post:
+      summary: Create product (Admin)
+      security: [{ cookieAuth: [] }]
+      responses:
+        '201': { description: Product created }
+        '403': { $ref: '#/components/responses/Error' }
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: smartstore_session
+  schemas:
+    Credentials:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        password: { type: string, minLength: 12, maxLength: 128 }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details: { type: object }
+  responses:
+    Error:
+      description: Consistent error response
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'

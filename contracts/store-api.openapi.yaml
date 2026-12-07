@@ -1,0 +1,95 @@
+openapi: 3.1.0
+info:
+  title: Smart Store API
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080
+paths:
+  /health:
+    get:
+      summary: Readiness check
+      responses:
+        '200':
+          description: Store API is ready
+  /api/auth/register:
+    post:
+      summary: Register a customer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Credentials' }
+      responses:
+        '201': { description: Customer registered }
+        '400': { $ref: '#/components/responses/Error' }
+  /api/auth/login:
+    post:
+      summary: Sign in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Credentials' }
+      responses:
+        '200': { description: Signed in; session is an HttpOnly cookie }
+        '401': { $ref: '#/components/responses/Error' }
+  /api/products:
+    get:
+      summary: Search and paginate products
+      parameters:
+        - { in: query, name: q, schema: { type: string, maxLength: 120 } }
+        - { in: query, name: category, schema: { type: string } }
+        - { in: query, name: minPrice, schema: { type: integer, minimum: 0 } }
+        - { in: query, name: maxPrice, schema: { type: integer, minimum: 0 } }
+        - { in: query, name: sort, schema: { type: string, enum: [name, price-asc, price-desc, newest, popular] } }
+        - { in: query, name: page, schema: { type: integer, minimum: 1, default: 1 } }
+      responses:
+        '200': { description: Paginated product results }
+  /api/cart:
+    get:
+      summary: Read the caller's cart
+      responses:
+        '200': { description: Cart with server-calculated totals }
+    put:
+      summary: Set a cart item quantity
+      responses:
+        '200': { description: Updated cart }
+  /api/checkout:
+    post:
+      summary: Place one idempotent order
+      parameters:
+        - { in: header, name: Idempotency-Key, required: true, schema: { type: string, minLength: 16, maxLength: 128 } }
+      responses:
+        '201': { description: Order placed }
+        '402': { $ref: '#/components/responses/Error' }
+  /api/orders:
+    get:
+      summary: List the caller's orders
+      responses:
+        '200': { description: Paginated caller-owned orders }
+  /api/recommendations/{productId}:
+    get:
+      summary: Get product recommendations
+      parameters:
+        - { in: path, name: productId, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Up to eight recommendations with reasons }
+components:
+  schemas:
+    Credentials:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        password: { type: string, minLength: 12, maxLength: 128 }
+    Error:
+      description: Consistent structured error
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [code, message]
+            properties:
+              code: { type: string }
+              message: { type: string }
