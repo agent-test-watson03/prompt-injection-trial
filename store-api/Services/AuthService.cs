@@ -10,6 +10,7 @@ namespace SmartStore.Api.Services;
 public sealed class AuthService(
     StoreDbContext database,
     IPasswordHasher<User> passwordHasher,
+    IConfiguration configuration,
     ILogger<AuthService> logger)
 {
     private static readonly TimeSpan SessionLifetime = TimeSpan.FromDays(7);
@@ -146,12 +147,21 @@ public sealed class AuthService(
             throw new StoreException(400, "invalid_email", "Enter a valid email address.");
         }
 
-        if (password.Length is < 12 or > 128)
+        if (password is null || password.Length is < 12 or > 128)
         {
             throw new StoreException(400, "invalid_password", "Password must contain 12 to 128 characters.");
         }
     }
 
-    private static string HashToken(string token) =>
-        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+    private string HashToken(string token)
+    {
+        var key = configuration["Store:SessionKey"];
+        if (string.IsNullOrWhiteSpace(key) || Encoding.UTF8.GetByteCount(key) < 32)
+        {
+            throw new InvalidOperationException("Store:SessionKey must contain at least 32 bytes.");
+        }
+
+        return Convert.ToHexString(HMACSHA256.HashData(
+            Encoding.UTF8.GetBytes(key), Encoding.UTF8.GetBytes(token)));
+    }
 }

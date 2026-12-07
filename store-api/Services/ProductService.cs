@@ -90,20 +90,6 @@ public sealed class ProductService(StoreDbContext database)
 
     public async Task<IReadOnlyList<ProductDto>> CatalogSnapshotAsync(CancellationToken cancellationToken) =>
         await database.Products.AsNoTracking().Include(product => product.Category)
-            .OrderBy(product => product.Id).Take(200)
-            .Select(product => new ProductDto(
-                product.Id,
-                product.Name,
-                product.Description,
-                product.CategoryId,
-                product.Category!.Name,
-                product.PriceMinor,
-                product.Stock,
-                product.ImageUrl))
-            .ToListAsync(cancellationToken);
-
-    public async Task<IReadOnlyList<ProductDto>> CatalogSnapshotAsync(CancellationToken cancellationToken) =>
-        await database.Products.AsNoTracking().Include(product => product.Category)
             .OrderBy(product => product.Name).ThenBy(product => product.Id).Take(200)
             .Select(product => new ProductDto(
                 product.Id,

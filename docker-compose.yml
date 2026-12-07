@@ -51,9 +51,10 @@ services:
       context: ./events
     environment:
       PORT: 8081
-      REDIS_URL: redis:6379
+      REDIS_URL: redis://redis:6379/0
       SERVICE_TOKEN: ${EVENTS_SERVICE_TOKEN:?Set EVENTS_SERVICE_TOKEN in .env}
       STORE_API_URL: http://store-api:8080
+      WEB_ORIGIN: http://localhost:3000
     ports:
       - "8081:8081"
     depends_on:

@@ -61,7 +61,7 @@ public sealed class OrderServiceTests(PostgresFixture fixture)
             "last-stock-customer-b-01");
         var outcomes = await Task.WhenAll(firstCheckout, secondCheckout);
 
-        Assert.Single(outcomes.Where(outcome => outcome is not null));
+        Assert.Single(outcomes, outcome => outcome is not null);
         await using var verify = CreateContext(scenario.ConnectionString);
         Assert.Equal(0, await verify.Products.Where(product => product.Id == scenario.ProductId)
             .Select(product => product.Stock).SingleAsync());
