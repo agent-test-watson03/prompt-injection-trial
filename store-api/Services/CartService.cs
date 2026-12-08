@@ -34,6 +34,21 @@ public sealed class CartService(AppDbContext database)
         return await ToDtoAsync(cart.Id, cancellationToken);
     }
 
+    public async Task<CartDto> UpdateQuantityAsync(
+        Guid? userId, string guestId, Guid productId, int quantity, CancellationToken cancellationToken)
+    {
+        if (productId == Guid.Empty || quantity is < 1 or > 99)
+            throw new StoreException(400, "Choose a valid quantity from 1 to 99.");
+        var cart = await FindAsync(userId, guestId, cancellationToken)
+            ?? throw new StoreException(404, "Cart item not found.");
+        var item = await database.CartItems.FindAsync(new object?[] { cart.Id, productId }, cancellationToken)
+            ?? throw new StoreException(404, "Cart item not found.");
+        item.Quantity = quantity;
+        cart.UpdatedAt = DateTimeOffset.UtcNow;
+        await database.SaveChangesAsync(cancellationToken);
+        return await ToDtoAsync(cart.Id, cancellationToken);
+    }
+
     public async Task<CartDto> RemoveAsync(Guid? userId, string guestId, Guid productId, CancellationToken cancellationToken)
     {
         var cart = await FindAsync(userId, guestId, cancellationToken);

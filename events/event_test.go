@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -94,7 +95,7 @@ func TestDuplicateEventsAreDeduplicatedInRedis(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	redisClient.prefix = "smartstore:go-test:"
+	redisClient.prefix = fmt.Sprintf("smartstore:go-test:%s:%s:", os.Getpid(), t.Name())
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	if err := redisClient.Ping(ctx); err != nil {
@@ -112,6 +113,37 @@ func TestDuplicateEventsAreDeduplicatedInRedis(t *testing.T) {
 	history, err := redisClient.History(ctx, "user:"+testUserID)
 	if err != nil || len(history) != 1 {
 		t.Fatalf("expected one stored event, got %d err=%v", len(history), err)
+	}
+}
+
+func TestEventRateLimitRejectsAfter120Events(t *testing.T) {
+	redisClient, err := NewRedisClient(os.Getenv("TEST_REDIS_URL"))
+	if os.Getenv("TEST_REDIS_URL") == "" {
+		redisClient, err = NewRedisClient("redis://127.0.0.1:6379/15")
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	redisClient.prefix = fmt.Sprintf("smartstore:go-test:%s:%s:", os.Getpid(), t.Name())
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := redisClient.Ping(ctx); err != nil {
+		t.Fatalf("Redis must be running for the isolated integration test: %v", err)
+	}
+
+	for index := 0; index < 121; index++ {
+		event := validEvent("view")
+		event.ID = fmt.Sprintf("a0905873-d1f1-4528-bcd4-%012x", index+1)
+		accepted, err := redisClient.Accept(ctx, event, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if index < 120 && accepted != 1 {
+			t.Fatalf("event %d should be accepted, result=%d", index+1, accepted)
+		}
+		if index == 120 && accepted != -1 {
+			t.Fatalf("event 121 should be rate limited, result=%d", accepted)
+		}
 	}
 }
 

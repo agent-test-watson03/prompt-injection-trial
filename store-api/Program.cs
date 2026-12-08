@@ -217,6 +217,14 @@ app.MapPost("/api/cart/items", async (
     return Results.Ok(await carts.AddAsync(GetUserId(context.User), guestId,
         request.ProductId, request.Quantity, cancellationToken));
 });
+app.MapPut("/api/cart/items/{productId:guid}", async (
+    Guid productId, CartQuantityRequest request, HttpContext context,
+    CartService carts, CancellationToken cancellationToken) =>
+{
+    var guestId = GetGuestId(context);
+    return Results.Ok(await carts.UpdateQuantityAsync(GetUserId(context.User), guestId,
+        productId, request.Quantity, cancellationToken));
+});
 app.MapDelete("/api/cart/items/{productId:guid}", async (
     Guid productId, HttpContext context, CartService carts, CancellationToken cancellationToken) =>
 {

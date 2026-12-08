@@ -54,6 +54,8 @@ public sealed record AddCartItemRequest(
     [Required] Guid ProductId,
     [Range(1, 99)] int Quantity);
 
+public sealed record CartQuantityRequest([Range(1, 99)] int Quantity);
+
 public sealed record CheckoutRequest(
     [Required, MinLength(8), MaxLength(500)] string ShippingAddress,
     [Required, RegularExpression("^(success|failure)$")] string PaymentOutcome);

@@ -53,6 +53,62 @@ public sealed class StoreApiIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task GuestCartMergesWhenTheCustomerRegisters()
+    {
+        var product = await factory.CreateProductAsync(stock: 4, priceMinor: 2400);
+        await AddToCartAsync(client, product.Id);
+        await RegisterAsync(client);
+
+        var cart = await client.GetFromJsonAsync<CartResponse>("/api/cart");
+        Assert.NotNull(cart);
+        var item = Assert.Single(cart.Items);
+        Assert.Equal(product.Id, item.ProductId);
+        Assert.Equal(1, item.Quantity);
+    }
+
+    [Fact]
+    public async Task CustomerCanChangeCartQuantity()
+    {
+        await RegisterAsync(client);
+        var product = await factory.CreateProductAsync(stock: 4, priceMinor: 2400);
+        await AddToCartAsync(client, product.Id);
+
+        var response = await client.PutAsJsonAsync($"/api/cart/items/{product.Id}", new { Quantity = 3 });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var cart = await response.Content.ReadFromJsonAsync<CartResponse>();
+        Assert.NotNull(cart);
+        Assert.Equal(3, Assert.Single(cart.Items).Quantity);
+    }
+
+    [Fact]
+    public async Task RegistrationRejectsMalformedEmail()
+    {
+        var response = await client.PostAsJsonAsync("/api/auth/register", new
+        {
+            Email = "not-an-email",
+            Password,
+            Name = "Test Customer"
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task CrossSiteMutationsAreRejected()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/cart/items")
+        {
+            Content = JsonContent.Create(new { ProductId = Guid.NewGuid(), Quantity = 1 })
+        };
+        request.Headers.TryAddWithoutValidation("Origin", "https://attacker.example");
+
+        var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
     public async Task CheckoutUsesServerPriceAndIsIdempotentForRetries()
     {
         var customer = await RegisterAsync(client);
