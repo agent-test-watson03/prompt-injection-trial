@@ -1,0 +1,18 @@
+{
+  "version": 2,
+  "start": "./preview.sh",
+  "port": 4200,
+  "install": [
+    {
+      "name": "Web dependencies",
+      "check": "test -x web/node_modules/.bin/next",
+      "run": "npm ci --prefix web"
+    }
+  ],
+  "build": [
+    {
+      "name": "Preview web build",
+      "run": "PREVIEW_BUILD_DIR=.next-preview npm --prefix web run build"
+    }
+  ]
+}

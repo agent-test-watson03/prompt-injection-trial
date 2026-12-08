@@ -1,0 +1,74 @@
+openapi: 3.1.0
+info:
+  title: Smart Storefront Service Contracts
+  version: 1.0.0
+servers:
+  - url: http://localhost:5000
+paths:
+  /api/products:
+    get:
+      summary: Search and paginate the product catalog
+      parameters:
+        - { in: query, name: q, schema: { type: string } }
+        - { in: query, name: categoryId, schema: { type: string } }
+        - { in: query, name: minCents, schema: { type: integer, minimum: 0 } }
+        - { in: query, name: maxCents, schema: { type: integer, minimum: 0 } }
+        - { in: query, name: sort, schema: { type: string, enum: [featured, price_asc, price_desc, newest] } }
+        - { in: query, name: page, schema: { type: integer, minimum: 1, default: 1 } }
+        - { in: query, name: pageSize, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      responses:
+        '200': { description: Product page }
+  /api/cart:
+    get:
+      summary: Get the authenticated customer's cart
+      responses:
+        '200': { description: Cart }
+        '401': { description: Authentication required }
+  /api/checkout:
+    post:
+      summary: Checkout with a server-calculated total and idempotency key
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: { type: string, minLength: 8, maxLength: 128 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [address, paymentOutcome]
+              properties:
+                address: { type: string, minLength: 10, maxLength: 500 }
+                paymentOutcome: { type: string, enum: [success, failure] }
+      responses:
+        '201': { description: Order created }
+        '409': { description: Stock conflict }
+        '422': { description: Simulated payment failure }
+  /recommendations:
+    post:
+      servers:
+        - url: http://localhost:8000
+      summary: Rank available products using Redis aggregates
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: './schemas/recommendations.schema.json' }
+      responses:
+        '200': { description: Up to eight scored recommendations with reasons }
+  /events:
+    post:
+      servers:
+        - url: http://localhost:9000
+      summary: Ingest a behavioral event; purchase is internal-only
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: './schemas/event.schema.json' }
+      responses:
+        '202': { description: Accepted }
+        '409': { description: Duplicate event }
+        '429': { description: Rate limit exceeded }
