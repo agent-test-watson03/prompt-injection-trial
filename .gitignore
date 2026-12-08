@@ -1,0 +1,50 @@
+# Dependencies
+node_modules/
+**/node_modules/
+.venv/
+venv/
+**/.venv/
+__pycache__/
+*.py[cod]
+
+# Build output and caches
+.next/
+**/.next/
+dist/
+build/
+coverage/
+**/bin/
+**/obj/
+**/target/
+*.dll
+*.pdb
+
+# Local configuration and data
+.local/
+store-api/seed-products.json
+events/seed-events.json
+web/public/products/generated/
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite
+*.sqlite3
+*.pid
+*.log
+
+# Browser tests
+playwright-report/
+test-results/
+
+# Editor and operating system
+.DS_Store
+.vscode/
+.idea/
+
+# Crash artifacts
+core
+core.*
+*.heapsnapshot
+report.*.json
+isolate-*.log

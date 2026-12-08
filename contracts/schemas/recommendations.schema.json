@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://smart-store.local/contracts/recommendations.schema.json",
+  "title": "Recommendation response",
+  "type": "object",
+  "required": ["items", "source"],
+  "properties": {
+    "items": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "slug", "description", "priceMinor", "stock", "categoryId", "categoryName", "imageUrl", "createdAt", "reason"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "name": { "type": "string" },
+          "slug": { "type": "string" },
+          "description": { "type": "string" },
+          "priceMinor": { "type": "integer", "minimum": 0 },
+          "stock": { "type": "integer", "minimum": 0 },
+          "categoryId": { "type": "string", "format": "uuid" },
+          "categoryName": { "type": "string" },
+          "imageUrl": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "reason": { "type": "string", "enum": ["Often viewed together", "Often bought together", "Similar category", "Similar price", "Popular right now"] }
+        },
+        "additionalProperties": false
+      }
+    },
+    "source": { "type": "string", "enum": ["personalized", "popular"] }
+  },
+  "additionalProperties": false
+}
