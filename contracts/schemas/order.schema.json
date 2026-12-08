@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://smart-store.local/contracts/order.schema.json",
+  "title": "Order",
+  "type": "object",
+  "required": ["id", "status", "totalMinor", "currency", "createdAt", "items"],
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "status": { "type": "string", "enum": ["placed", "shipped", "delivered", "cancelled"] },
+    "totalMinor": { "type": "integer", "minimum": 0 },
+    "currency": { "type": "string", "const": "USD" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["productId", "name", "unitPriceMinor", "quantity"],
+        "properties": {
+          "productId": { "type": "string", "format": "uuid" },
+          "name": { "type": "string" },
+          "unitPriceMinor": { "type": "integer", "minimum": 0 },
+          "quantity": { "type": "integer", "minimum": 1 }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

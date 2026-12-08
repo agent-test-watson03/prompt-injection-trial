@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://smart-store.local/contracts/recommendation-response.schema.json",
+  "title": "Recommendation response",
+  "type": "object",
+  "required": ["items"],
+  "properties": {
+    "items": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "required": ["product", "reason", "score"],
+        "properties": {
+          "product": { "$ref": "product.schema.json" },
+          "reason": { "type": "string", "enum": ["Often viewed together", "Often bought together", "Popular in this category", "Similar price and category", "Popular right now"] },
+          "score": { "type": "number", "minimum": 0 }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://smart-store.local/contracts/product.schema.json",
+  "title": "Product",
+  "type": "object",
+  "required": ["id", "name", "slug", "description", "priceMinor", "stock", "categoryId", "categoryName", "imageUrl"],
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "slug": { "type": "string", "minLength": 1, "maxLength": 140 },
+    "description": { "type": "string", "maxLength": 2000 },
+    "priceMinor": { "type": "integer", "minimum": 0 },
+    "stock": { "type": "integer", "minimum": 0 },
+    "categoryId": { "type": "string", "format": "uuid" },
+    "categoryName": { "type": "string" },
+    "imageUrl": { "type": "string" }
+  },
+  "additionalProperties": false
+}
